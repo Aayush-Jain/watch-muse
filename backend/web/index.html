@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WatchMuse — Personal AI Agent Hub</title>
+  <style>
+    :root {
+      --bg: #090b12;
+      --surface: #121624;
+      --surface-2: #191f33;
+      --border: rgba(255,255,255,0.08);
+      --text: #eef2ff;
+      --muted: #93a0c2;
+      --accent: #7c5cff;
+      --accent-2: #2dd4bf;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, #1b1736, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 11, 18, 0.78);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .orb {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent));
+      box-shadow: 0 0 22px rgba(124, 92, 255, 0.65);
+      transition: transform 0.25s ease;
+    }
+    .orb.thinking, .orb.working { animation: pulse 1s infinite alternate; }
+    .orb.approval { background: radial-gradient(circle, #fde047, var(--warn)); box-shadow: 0 0 24px rgba(245, 158, 11, 0.7); }
+    @keyframes pulse { from { transform: scale(0.95); } to { transform: scale(1.12); } }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+    .pill.warn { color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+    main {
+      max-width: 1280px; margin: 0 auto; padding: 20px;
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.01em;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .chat-box {
+      height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding-right: 4px;
+    }
+    .msg {
+      max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.assistant { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg .meta { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+    .row { display: flex; gap: 8px; }
+    input, select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; width: 100%;
+    }
+    button {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    button.ok { background: var(--ok); }
+    button.danger { background: var(--danger); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { padding: 6px 12px; border-radius: 999px; font-size: 12px; background: var(--surface-2); color: var(--muted); cursor: pointer; border: 1px solid transparent; }
+    .tab.active { background: rgba(124,92,255,0.2); color: #fff; border-color: var(--accent); }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .item {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 13px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .approval-banner {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    img.browser-shot {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #000;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div id="orb" class="orb"></div>
+      <div>
+        <div style="font-weight:700; font-size:16px;" id="museName">WatchMuse</div>
+        <div class="muted" id="statusText">Connecting...</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="geminiBadge" class="pill">Gemini: checking</span>
+      <span id="clientsBadge" class="pill">Clients: 0</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>
+        <span>Agent Conversation</span>
+        <label class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="voiceOut" style="width:auto;" /> Spoken Reply (Gemini TTS)
+        </label>
+      </h2>
+
+      <div id="approvalZone"></div>
+      <div id="chatBox" class="chat-box"></div>
+
+      <form id="chatForm" class="row">
+        <input id="chatInput" placeholder="Ask Muse anything — check emails, track a price, remember a preference..." autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <div class="tab active" data-tab="memory">Memory &amp; Goals</div>
+        <div class="tab" data-tab="tasks">Tasks &amp; Monitors</div>
+        <div class="tab" data-tab="sentinel">Sentinel Permissions</div>
+        <div class="tab" data-tab="browser">Live Browser</div>
+      </div>
+
+      <div id="panel-memory">
+        <div class="row" style="margin-bottom:10px;">
+          <input id="memInput" placeholder="Add memory to MEMORY.md..." />
+          <button onclick="addMemory()">Save</button>
+        </div>
+        <div class="muted" style="margin-bottom:6px;">Memories (MEMORY.md)</div>
+        <div id="memoriesList" class="list" style="max-height:165px;margin-bottom:12px;"></div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <input id="goalInput" placeholder="Add goal to GOALS.md..." />
+          <button onclick="addGoal()">Add Goal</button>
+        </div>
+        <div class="muted" style="margin-bottom:6px;">Goals (GOALS.md)</div>
+        <div id="goalsList" class="list" style="max-height:155px;"></div>
+      </div>
+
+      <div id="panel-tasks" class="hidden">
+        <div class="muted" style="margin-bottom:6px;">Proactive Alerts</div>
+        <div id="alertsList" class="list" style="max-height:130px;margin-bottom:10px;"></div>
+        <div class="muted" style="margin-bottom:6px;">Background Tasks</div>
+        <div id="tasksList" class="list" style="max-height:120px;margin-bottom:10px;"></div>
+        <div class="muted" style="margin-bottom:6px;">Scheduled Monitors</div>
+        <div id="monitorsList" class="list" style="max-height:120px;"></div>
+      </div>
+
+      <div id="panel-sentinel" class="hidden">
+        <div class="muted" style="margin-bottom:8px;">Sentinel controls which actions run automatically vs. require a tap on your Apple Watch SE.</div>
+        <div id="policiesList" class="list"></div>
+      </div>
+
+      <div id="panel-browser" class="hidden">
+        <div class="row" style="margin-bottom:10px;">
+          <button class="secondary" onclick="refreshBrowser()">Refresh Screenshot</button>
+        </div>
+        <img id="browserShot" class="browser-shot" alt="Playwright browser screenshot will appear here after navigation." />
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        ['memory','tasks','sentinel','browser'].forEach(name => {
+          $('panel-' + name).classList.toggle('hidden', tab.dataset.tab !== name);
+        });
+        if (tab.dataset.tab === 'browser') refreshBrowser();
+      });
+    });
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts,
+      });
+      return res.json();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function refreshAll() {
+      const [health, msgs, mems, goals, tasks, monitors, alerts, approvals, perms] = await Promise.all([
+        api('/api/health'),
+        api('/api/messages'),
+        api('/api/memories'),
+        api('/api/goals'),
+        api('/api/tasks'),
+        api('/api/monitors'),
+        api('/api/alerts'),
+        api('/api/approvals'),
+        api('/api/permissions'),
+      ]);
+
+      $('museName').textContent = health.muse_name + ' · WatchMuse Hub';
+      $('geminiBadge').textContent = health.gemini_configured ? `Gemini: ${health.gemini_model}` : 'Gemini: add API key in .env';
+      $('geminiBadge').className = 'pill ' + (health.gemini_configured ? 'ok' : 'warn');
+      $('clientsBadge').textContent = `Connected: ${health.connected_clients}`;
+
+      renderMessages(msgs.messages || []);
+      renderApprovals(approvals.approvals || []);
+      renderMemories(mems.memories || []);
+      renderGoals(goals.goals || []);
+      renderTasks(tasks.tasks || []);
+      renderMonitors(monitors.monitors || []);
+      renderAlerts(alerts.alerts || []);
+      renderPolicies(perms.policies || {});
+    }
+
+    function renderMessages(list) {
+      const box = $('chatBox');
+      box.innerHTML = list.map(m => `
+        <div class="msg ${m.role}">
+          <div>${escapeHtml(m.text)}</div>
+          <div class="meta">${escapeHtml(m.source)} · ${new Date(m.created_at).toLocaleTimeString()}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderApprovals(list) {
+      $('approvalZone').innerHTML = list.map(a => `
+        <div class="approval-banner">
+          <div><strong>Sentinel Approval Required</strong> (${escapeHtml(a.tool_name)})</div>
+          <div>${escapeHtml(a.summary)}</div>
+          <div class="row">
+            <button class="ok" onclick="decide('${a.id}', true)">Approve</button>
+            <button class="danger" onclick="decide('${a.id}', false)">Deny</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMemories(list) {
+      $('memoriesList').innerHTML = list.length ? list.map(m => `
+        <div class="item">
+          <div class="item-top">
+            <span class="pill">${escapeHtml(m.category)}</span>
+            <button class="secondary" style="padding:3px 8px;font-size:11px;" onclick="forgetMemory('${m.id}')">Forget</button>
+          </div>
+          <div>${escapeHtml(m.content)}</div>
+        </div>
+      `).join('') : '<div class="muted">No memories yet.</div>';
+    }
+
+    function renderGoals(list) {
+      $('goalsList').innerHTML = list.length ? list.map(g => `
+        <div class="item">
+          <div class="item-top">
+            <strong>${escapeHtml(g.title)}</strong>
+            <span class="pill">${escapeHtml(g.status)}</span>
+          </div>
+          <div class="muted">${escapeHtml(g.details)}</div>
+        </div>
+      `).join('') : '<div class="muted">No goals yet.</div>';
+    }
+
+    function renderTasks(list) {
+      $('tasksList').innerHTML = list.length ? list.map(t => `
+        <div class="item">
+          <div class="item-top"><strong>${escapeHtml(t.title)}</strong><span class="pill">${escapeHtml(t.status)}</span></div>
+          <div class="muted">${escapeHtml(t.result)}</div>
+        </div>
+      `).join('') : '<div class="muted">No background tasks yet.</div>';
+    }
+
+    function renderMonitors(list) {
+      $('monitorsList').innerHTML = list.length ? list.map(m => `
+        <div class="item">
+          <div class="item-top">
+            <strong>${escapeHtml(m.name)}</strong>
+            <button class="secondary" style="padding:3px 8px;font-size:11px;" onclick="cancelMonitor('${m.id}')">Stop</button>
+          </div>
+          <div class="muted">${escapeHtml(m.schedule_expr)} — ${escapeHtml(m.prompt)}</div>
+        </div>
+      `).join('') : '<div class="muted">No active monitors.</div>';
+    }
+
+    function renderAlerts(list) {
+      $('alertsList').innerHTML = list.length ? list.map(a => `
+        <div class="item">
+          <div class="item-top"><strong>${escapeHtml(a.title)}</strong><span class="muted">${new Date(a.created_at).toLocaleTimeString()}</span></div>
+          <div class="muted">${escapeHtml(a.body)}</div>
+        </div>
+      `).join('') : '<div class="muted">No proactive alerts yet.</div>';
+    }
+
+    function renderPolicies(policies) {
+      $('policiesList').innerHTML = Object.entries(policies).sort().map(([tool, val]) => `
+        <div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <code>${escapeHtml(tool)}</code>
+          <select style="width:110px;padding:5px 8px;" onchange="setPolicy('${tool}', this.value)">
+            <option value="auto" ${val==='auto'?'selected':''}>auto</option>
+            <option value="ask" ${val==='ask'?'selected':''}>ask</option>
+            <option value="deny" ${val==='deny'?'selected':''}>deny</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    async function decide(id, approved) {
+      await api(`/api/approvals/${id}`, { method: 'POST', body: JSON.stringify({ approved }) });
+      refreshAll();
+    }
+
+    async function addMemory() {
+      const content = $('memInput').value.trim();
+      if (!content) return;
+      $('memInput').value = '';
+      await api('/api/memories', { method: 'POST', body: JSON.stringify({ content, category: 'general' }) });
+      refreshAll();
+    }
+
+    async function forgetMemory(id) {
+      await api(`/api/memories/${id}`, { method: 'DELETE' });
+      refreshAll();
+    }
+
+    async function addGoal() {
+      const title = $('goalInput').value.trim();
+      if (!title) return;
+      $('goalInput').value = '';
+      await api('/api/goals', { method: 'POST', body: JSON.stringify({ title }) });
+      refreshAll();
+    }
+
+    async function cancelMonitor(id) {
+      await api(`/api/monitors/${id}`, { method: 'DELETE' });
+      refreshAll();
+    }
+
+    async function setPolicy(tool, decision) {
+      await api(`/api/permissions/${tool}`, { method: 'PUT', body: JSON.stringify({ decision }) });
+    }
+
+    function refreshBrowser() {
+      $('browserShot').src = '/api/browser/screenshot?t=' + Date.now();
+    }
+
+    $('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = $('chatInput').value.trim();
+      if (!text) return;
+      $('chatInput').value = '';
+      const resp = await api('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({ text, source: 'web', generate_audio: $('voiceOut').checked }),
+      });
+      if (resp.audio_url) {
+        new Audio(resp.audio_url).play().catch(() => {});
+      }
+      refreshAll();
+    });
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onmessage = (ev) => {
+        const data = JSON.parse(ev.data);
+        if (data.type === 'state') {
+          $('orb').className = 'orb ' + (data.avatar_state || 'idle');
+          $('statusText').textContent = data.status_message || 'Ready';
+        }
+        if (['message', 'approval_requested', 'approval_resolved', 'alert', 'task_updated', 'monitors_updated'].includes(data.type)) {
+          refreshAll();
+        }
+      };
+      ws.onclose = () => setTimeout(connectWS, 2500);
+    }
+
+    refreshAll();
+    connectWS();
+  </script>
+</body>
+</html>

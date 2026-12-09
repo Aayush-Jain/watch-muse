@@ -1,0 +1,24 @@
+name: WatchMuse
+options:
+  bundleIdPrefix: com.personal
+  deploymentTarget:
+    watchOS: "10.0"
+
+targets:
+  WatchMuse:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: WatchMuse
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.watchmuse
+        PRODUCT_NAME: WatchMuse
+        INFOPLIST_FILE: WatchMuse/Info.plist
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: NO
+        SUPPORTS_MACCATALYST: NO
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        CODE_SIGN_STYLE: Automatic

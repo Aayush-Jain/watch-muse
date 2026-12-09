@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Secrets & local runtime data
+.env
+backend/.env
+backend/data/
+backend/credentials.json
+backend/token.json
+backend/workspace/
+
+# Xcode / macOS
+.DS_Store
+watchos/WatchMuse.xcodeproj/
+watchos/build/
+*.xcuserstate
+DerivedData/
